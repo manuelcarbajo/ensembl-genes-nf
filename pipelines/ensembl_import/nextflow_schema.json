@@ -23,6 +23,11 @@
     "tracedir": {
       "type": "string",
       "description": "Directory for Nextflow execution reports"
+    },
+    "genebuild_yyyymm": {
+      "type": "string",
+      "description": "Year and month of the Ensembl core database build (YYYYMM). Defaults to the current month.",
+      "pattern": "^[0-9]{4}(0[1-9]|1[0-2])$"
     }
   },
   "required": [

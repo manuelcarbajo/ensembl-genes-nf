@@ -37,6 +37,7 @@ process LOAD_REFSEQ {
             ${args} \
             --assembly-accession ${meta.id} \
             --species-name "${meta.species}" \
+            --genebuild-yyyymm ${params.genebuild_yyyymm} \
             --db-host ${db_host} \
             --db-port ${db_port} \
             --db-user ${db_user} \
