@@ -14,16 +14,31 @@ process PREPARE_CORE_RENAME {
 
     script:
     def oldCoreName = meta.db_name
-    if (!(oldCoreName ==~ /.*_1$/)) {
-        throw new IllegalArgumentException("Core name does not end in _1: ${oldCoreName}")
-    }
     def updateMonth = meta.last_geneset_update
-    def newCoreName = oldCoreName.replaceFirst(/_1$/, "_${updateMonth.replace('-', '')}")
+    def expectedSuffix = updateMonth.replace('-', '')
 
+    def newCoreName
+    def renameRequired
+
+    if (oldCoreName.endsWith('_1')) {
+        newCoreName = oldCoreName.replaceFirst(/_1$/, "_${expectedSuffix}")
+        renameRequired = true
+    } else if (oldCoreName.endsWith("_${expectedSuffix}")) {
+        newCoreName = oldCoreName
+        renameRequired = false
+    } else {
+        throw new IllegalArgumentException(
+            "Core DB name ${oldCoreName} is inconsistent with genebuild date ${updateMonth}"
+        )
+    }
+
+    def renameRow = renameRequired ?
+        "${oldCoreName},${meta.core_server},${newCoreName}" : ""
     """
     printf '%s\n' 'core_name,server,new_core_name' > core_rename_${meta.id}.csv
-    printf '%s\n' '${oldCoreName},${meta.core_server},${newCoreName}' >> core_rename_${meta.id}.csv
-
+    if [[ -n '${renameRow}' ]]; then
+        printf '%s\n' '${renameRow}' >> core_rename_${meta.id}.csv
+    fi
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         core_rename: generated

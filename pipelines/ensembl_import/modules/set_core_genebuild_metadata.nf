@@ -24,6 +24,7 @@ process SET_CORE_GENEBUILD_METADATA {
         --user '${db_user}' \\
         --password '${db_password}' \\
         --genebuild-version EXT01 \\
+        --genebuild-yyyymm ${params.genebuild_yyyymm} \\
         > core_genebuild_metadata.json
 
     cat <<-END_VERSIONS > versions.yml

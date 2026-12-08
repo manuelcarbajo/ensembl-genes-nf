@@ -5,11 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from datetime import date
 
 from _mysq_helper import mysql_connection
-
-MONTH_FORMAT = "%Y-%m"
 
 
 def set_core_genebuild_metadata(
@@ -18,10 +17,18 @@ def set_core_genebuild_metadata(
     port: int,
     user: str,
     password: str,
+    *,
     genebuild_version: str,
+    genebuild_yyyymm: str | None = None,
 ) -> dict[str, str]:
     """Write the metadata and return the exact values written."""
-    last_geneset_update = date.today().strftime(MONTH_FORMAT)
+    if genebuild_yyyymm is None:
+        genebuild_yyyymm = date.today().strftime("%Y%m")
+
+    if not re.fullmatch(r"\d{4}(0[1-9]|1[0-2])", genebuild_yyyymm):
+        raise ValueError("genebuild_yyyymm must use YYYYMM format")
+
+    last_geneset_update = f"{genebuild_yyyymm[:4]}-{genebuild_yyyymm[4:]}"
 
     with mysql_connection(database, host, port, user, password) as connection, connection.cursor() as cursor:
         cursor.execute(
@@ -43,6 +50,7 @@ def set_core_genebuild_metadata(
 
 
 def main() -> None:
+    """Parse CLI arguments and update the core genebuild metadata."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--database", required=True)
     parser.add_argument("--host", required=True)
@@ -50,6 +58,7 @@ def main() -> None:
     parser.add_argument("--user", required=True)
     parser.add_argument("--password", default="")
     parser.add_argument("--genebuild-version", required=True)
+    parser.add_argument("--genebuild-yyyymm", default=None)
     args = parser.parse_args()
 
     print(
@@ -60,7 +69,8 @@ def main() -> None:
                 args.port,
                 args.user,
                 args.password,
-                args.genebuild_version,
+                genebuild_version=args.genebuild_version,
+                genebuild_yyyymm=args.genebuild_yyyymm,
             )
         )
     )
